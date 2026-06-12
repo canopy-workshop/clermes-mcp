@@ -41,7 +41,7 @@ def _check_registry(cfg: Config) -> Check:
         return Check(
             "registry",
             False,
-            f"{cfg.registry_file} missing — the dispatcher needs a fleet registry",
+            f"{cfg.registry_file} missing. The dispatcher needs a fleet registry",
         )
     return Check("registry", True, str(cfg.registry_file))
 
@@ -118,7 +118,7 @@ def run_doctor(cfg: Config | None = None) -> int:
             failed += 1
     sys.stdout.write(f"\nrole: {cfg.role}    host: {cfg.host}    port: {cfg.port}\n")
     if cfg.token is None:
-        sys.stdout.write("token: (none) — HTTP transport will warn at startup\n")
+        sys.stdout.write("token: (none). HTTP transport will warn at startup\n")
     else:
         sys.stdout.write("token: set\n")
     return 0 if failed == 0 else 2

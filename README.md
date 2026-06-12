@@ -15,8 +15,8 @@ The reference worker is Claude Code. The reference coordinator is Hermes. Any ot
 - **Blocking or async per call.** The client picks. Blocking returns the done file inline. Async returns a job id and the caller polls.
 - **Auto-heal before send.** If a worker pane is in bash, dead, or some other state, dispatch kills and respawns it before sending.
 - **Anti-compact resend.** After dispatch, the server watches for the conversation-compacted-then-idle pane state and re-sends the brief once if it sees the swallow signature.
-- **Role gating.** `operator` exposes the full surface. `worker` exposes read tools only. A worker-role MCP client cannot see dispatch or kill at all, by design.
-- **No outbound to humans.** The server never exposes a tool that contacts humans. This is a design invariant. Don't fork it back in.
+- **Role gating.** `operator` exposes the full surface. `worker` exposes read tools only. A worker-role MCP client cannot see dispatch or kill at all. The gate is structural: the action tools are never registered in that role.
+- **No outbound to humans.** The server never exposes a tool that contacts humans. I treat that as a fixed invariant of the project. Don't fork it back in.
 
 ## Install
 
@@ -110,30 +110,30 @@ Other MCP-speaking coordinators wire in the same way.
 
 **Read tools (every role):**
 
-- `list_workers()` — flat list of `{name, state, alive, locked, task_id?, workdir}`.
-- `fleet_snapshot()` — full per-worker pane text and classification.
-- `capture(worker, lines=80)` — pane tail with classification.
-- `worker_health(worker)` — `claude | bash | dead | other:<proc>`.
-- `list_open_tasks()` — lock files joined with the assigned-task map.
-- `read_dispute(task_id)` — raw markdown of a dispute file, or null.
-- `read_result(task_id)` — parsed JSON of a done file, or null.
-- `list_done(limit=50)` — recent completed task ids.
-- `list_jobs() / job_status(job_id) / job_result(job_id)` — async job plumbing.
+- `list_workers()`: flat list of `{name, state, alive, locked, task_id?, workdir}`.
+- `fleet_snapshot()`: full per-worker pane text and classification.
+- `capture(worker, lines=80)`: pane tail with classification.
+- `worker_health(worker)`: `claude | bash | dead | other:<proc>`.
+- `list_open_tasks()`: lock files joined with the assigned-task map.
+- `read_dispute(task_id)`: raw markdown of a dispute file, or null.
+- `read_result(task_id)`: parsed JSON of a done file, or null.
+- `list_done(limit=50)`: recent completed task ids.
+- `list_jobs() / job_status(job_id) / job_result(job_id)`: async job plumbing.
 
 **Action tools (operator role only):**
 
-- `dispatch(worker, brief, slug?, wait=true, mode=blocking, timeout=1800, public_artifact=false, auto_heal=true, anti_compact_resend=true)` — the headline tool.
-- `respawn(worker)` — kill then spawn (the dispatcher's `heal` is fleet-wide; this is the single-worker equivalent).
-- `spawn(worker) / kill(worker) / heal_fleet()` — direct dispatcher wrappers.
-- `reply(worker, message, wait_for_task_id?, mode=blocking, timeout=1800)` — send without a new `TASK_ID` footer. Use to answer a dispute or select an injection-dialog option.
-- `halt(task_id)` — touch the halt file so an announced action does not proceed past its grace window.
+- `dispatch(worker, brief, slug?, wait=true, mode=blocking, timeout=1800, public_artifact=false, auto_heal=true, anti_compact_resend=true)`: the headline tool.
+- `respawn(worker)`: kill then spawn (the dispatcher's `heal` is fleet-wide; this is the single-worker equivalent).
+- `spawn(worker) / kill(worker) / heal_fleet()`: direct dispatcher wrappers.
+- `reply(worker, message, wait_for_task_id?, mode=blocking, timeout=1800)`: send without a new `TASK_ID` footer. Use to answer a dispute or select an injection-dialog option.
+- `halt(task_id)`: touch the halt file so an announced action does not proceed past its grace window.
 
 ## Security model
 
 - **Bind localhost by default.** `127.0.0.1:9675`. Don't bind `0.0.0.0` without a reverse proxy and a token in front of it.
 - **Bearer token auth on HTTP.** Set `CLERMES_MCP_TOKEN` and require it on every HTTP request. Without it the server logs a warning at startup and accepts anything.
 - **Role gating.** `CLERMES_MCP_ROLE=worker` strips every action tool from the registered surface. A worker-role MCP client cannot see, let alone call, dispatch or kill.
-- **No outbound to humans.** Nothing in the tool surface contacts email, SMS, agencies, webhooks, or chat. Adding one is a project-level design break; don't do it.
+- **No outbound to humans.** Nothing in the tool surface contacts email, SMS, agencies, webhooks, or chat. Adding one breaks the threat model of this project; don't do it.
 - **No `shell=True` anywhere.** All subprocess calls pass argv as a list. Briefs are arbitrary text and cannot escape the process boundary.
 - **Token redaction** in error strings surfaced to the client.
 

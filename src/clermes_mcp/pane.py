@@ -2,7 +2,7 @@
 
 Pure functions over captured pane output. These encode the dispatcher pitfalls
 once so callers stop relearning them. Match strings drift as the worker TUI
-changes, so keep them in this constants block — updating is a one-file change.
+changes, so keep them in this constants block. Updating is a one-file change.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 # Injection-dialog: a verify/confirm picker requiring the operator to choose
 #   option 1, 2, 3.
 # Compact-then-idle: a conversation-compacted notice followed by an idle prompt
-#   with no tool calls — the swallowed-dispatch signature.
+#   with no tool calls. That is the swallowed-dispatch signature.
 
 PROMPT_INDICATORS = ("❯", "❯", ">")  # input prompt glyph variants
 INPUT_BOX_MARKERS = ("│ ❯", "│ ❯", "│ >", "│  ❯")
@@ -155,7 +155,7 @@ def classify_pane(text: str) -> Classification:
             if hint is None:
                 hint = (
                     "conversation compacted then went idle. The last dispatch may have "
-                    "been swallowed — anti_compact_resend will retry once."
+                    "been swallowed. anti_compact_resend will retry once."
                 )
 
     if in_tool_call:

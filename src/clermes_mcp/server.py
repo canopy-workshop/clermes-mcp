@@ -2,8 +2,8 @@
 
 The role rule is enforced by simply not registering ACTION tools when the
 server runs as `worker`. A worker-role client therefore sees no dispatch,
-respawn, kill, reply, halt, spawn, or heal_fleet in its tool list — the
-strongest possible gate (no surface to call).
+respawn, kill, reply, halt, spawn, or heal_fleet in its tool list. That is
+the strongest possible gate: no surface to call.
 """
 
 from __future__ import annotations
@@ -456,7 +456,7 @@ def serve(cfg: Config, transport: str = "http") -> int:
         return 0
     if cfg.token is None:
         logger.warning(
-            "CLERMES_MCP_TOKEN is unset — HTTP transport will accept requests without "
+            "CLERMES_MCP_TOKEN is unset. HTTP transport will accept requests without "
             "auth. Bind localhost only or set a token."
         )
     import uvicorn

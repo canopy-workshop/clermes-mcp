@@ -197,7 +197,7 @@ async def test_dispatch_anti_compact_resends(cfg, monkeypatch):
         "╰───────────╯\n"
     )
 
-    # The stub's `capture` reads from .stub-state/<name>.pane — but the server's
+    # The stub's `capture` reads from .stub-state/<name>.pane, but the server's
     # `send` will overwrite. Patch the dispatcher's capture method to always
     # return the compact text for the duration of the test.
     from clermes_mcp import dispatcher as dispatcher_mod

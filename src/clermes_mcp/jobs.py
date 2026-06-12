@@ -81,7 +81,8 @@ class JobRegistry:
             except TimeoutError as exc:
                 job.status = "timeout"
                 job.error = str(exc) or "timeout"
-            except Exception as exc:  # noqa: BLE001 — surface every failure to the client.
+            # Surface every failure to the client; the dispatcher tool will repackage it.
+            except Exception as exc:  # noqa: BLE001
                 job.status = "error"
                 job.error = f"{type(exc).__name__}: {exc}"
             finally:

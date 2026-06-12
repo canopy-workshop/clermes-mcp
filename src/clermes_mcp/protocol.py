@@ -197,6 +197,6 @@ __all__ = [
     "worker_names_from_registry",
     "worker_workdir_from_registry",
 ]
-# Keep the linter quiet about the unused Path import — we may need it later.
+# Keep the linter quiet about the unused Path import. We may need it later.
 _ = os
 _ = Path

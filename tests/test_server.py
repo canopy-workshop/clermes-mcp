@@ -146,7 +146,7 @@ def test_build_tool_schemas_has_dispatch(cfg):
 def _extract_payload(result):
     # FastMCP call_tool returns either:
     #   (Sequence[ContentBlock], structured_dict)
-    #   dict[str, Any] — sometimes wrapping a list as {"result": [...]}
+    #   dict[str, Any], sometimes wrapping a list as {"result": [...]}
     #   Sequence[ContentBlock]
     if isinstance(result, tuple) and len(result) == 2:
         blocks, structured = result

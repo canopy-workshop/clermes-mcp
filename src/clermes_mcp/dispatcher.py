@@ -1,8 +1,8 @@
 """Subprocess wrapper around the bash Clermes dispatcher.
 
-One async function per subcommand. Every call passes argv as a list — never
-shell=True — so worker briefs with quotes, newlines, and shell metacharacters
-can't escape the process boundary.
+One async function per subcommand. Every call passes argv as a list. We
+never use shell=True, so worker briefs with quotes, newlines, and shell
+metacharacters can't escape the process boundary.
 
 The dispatcher's `set -euo pipefail` will sometimes exit 1 with empty stdout
 when a sub-pipeline fails before producing output. We treat that case as a
@@ -69,7 +69,7 @@ class Dispatcher:
         hint: str | None = None
         if rc != 0 and not stdout.strip():
             hint = (
-                "dispatcher exited non-zero with empty stdout — likely a pipefail bail. "
+                "dispatcher exited non-zero with empty stdout. Likely a pipefail bail. "
                 "Check stderr and try the subcommand directly."
             )
 
