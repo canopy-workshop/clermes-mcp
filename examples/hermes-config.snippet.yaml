@@ -1,0 +1,13 @@
+# Drop into ~/.hermes/config.yaml under `mcp_servers:`.
+# The 30-minute timeout matches the blocking ceiling on long dispatches;
+# async mode does not need that much headroom.
+
+mcp_servers:
+  clermes:
+    url: "http://127.0.0.1:9675/mcp"
+    headers:
+      Authorization: "Bearer ${CLERMES_MCP_TOKEN}"
+    timeout: 1800
+    connect_timeout: 30
+    sampling:
+      enabled: false

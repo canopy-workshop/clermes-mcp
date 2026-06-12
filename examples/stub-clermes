@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# stub-clermes — a fake Clermes dispatcher for CI and demos.
+#
+# Mirrors the real dispatcher's subcommand surface but reads from
+# $CLERMES_HOME instead of touching tmux. Used by the test suite and by
+# anyone who wants to try the MCP server without standing up a worker fleet.
+#
+# Supported subcommands: list, health, snapshot, spawn, spawn-all, send,
+# capture, kill, heal.
+
+set -euo pipefail
+
+HOME_DIR="${CLERMES_HOME:-$HOME/.clermes}"
+REGISTRY="$HOME_DIR/registry/fleet.json"
+STATE_DIR="$HOME_DIR/.stub-state"
+mkdir -p "$STATE_DIR"
+
+die() { echo "stub-clermes: $*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "missing dependency: $1"; }
+need jq
+
+names() { jq -r '.workers | keys[]' "$REGISTRY"; }
+workdir_of() { jq -r ".workers[\"$1\"].workdir // \"\"" "$REGISTRY"; }
+state_file() { echo "$STATE_DIR/$1.state"; }
+pane_file() { echo "$STATE_DIR/$1.pane"; }
+
+get_state() {
+    local f; f="$(state_file "$1")"
+    if [[ -f "$f" ]]; then cat "$f"; else echo "dead"; fi
+}
+set_state() { printf '%s' "$2" > "$(state_file "$1")"; }
+
+get_pane() {
+    local f; f="$(pane_file "$1")"
+    if [[ -f "$f" ]]; then cat "$f"; else echo ""; fi
+}
+
+iso_now() { date -u +"%Y-%m-%dT%H:%M:%SZ"; }
+
+sub="${1:-}"; shift || true
+case "$sub" in
+    list)
+        printf "%-12s %-22s %-7s %-8s %-7s %s\n" "WORKER" "SESSION" "ALIVE" "STATE" "LOCKED" "WORKDIR"
+        for n in $(names); do
+            st="$(get_state "$n")"
+            alive="yes"; [[ "$st" == "dead" ]] && alive="no"
+            locked="no"; [[ -f "$HOME_DIR/locks/$n.lock" ]] && locked="yes"
+            printf "%-12s %-22s %-7s %-8s %-7s %s\n" "$n" "stub-$n" "$alive" "$st" "$locked" "$(workdir_of "$n")"
+        done
+        ;;
+    health)
+        [[ $# -ge 1 ]] || die "usage: health <worker>"
+        get_state "$1"
+        ;;
+    snapshot)
+        out="{\"timestamp\":\"$(iso_now)\",\"workers\":{"
+        first=1
+        for n in $(names); do
+            [[ $first -eq 1 ]] || out+=","
+            first=0
+            st="$(get_state "$n")"
+            cap=""
+            [[ "$st" != "dead" ]] && cap="$(get_pane "$n")"
+            lock=""
+            [[ -f "$HOME_DIR/locks/$n.lock" ]] && lock="$(cat "$HOME_DIR/locks/$n.lock")"
+            entry=$(jq -nc --arg state "$st" --arg cap "$cap" --arg lock "$lock" \
+                '{state:$state, recent:$cap, lock:$lock}')
+            out+="\"$n\":$entry"
+        done
+        out+="}}"
+        echo "$out" | jq .
+        ;;
+    spawn)
+        [[ $# -ge 1 ]] || die "usage: spawn <worker>"
+        set_state "$1" "claude"
+        echo "$1: spawned (stub)"
+        ;;
+    spawn-all)
+        for n in $(names); do set_state "$n" "claude"; done
+        echo "spawn-all: done (stub)"
+        ;;
+    send)
+        [[ $# -ge 2 ]] || die "usage: send <worker> <prompt>"
+        worker="$1"; prompt="$2"
+        st="$(get_state "$worker")"
+        if [[ "$st" != "claude" ]]; then
+            set_state "$worker" "claude"
+        fi
+        {
+            echo "----- $(iso_now) sent to $worker -----"
+            echo "$prompt"
+        } >> "$(pane_file "$worker")"
+        # Tail-trim so capture never returns megabytes.
+        if [[ -f "$(pane_file "$worker")" ]]; then
+            tail -n 400 "$(pane_file "$worker")" > "$(pane_file "$worker").tmp"
+            mv "$(pane_file "$worker").tmp" "$(pane_file "$worker")"
+        fi
+        echo "$worker: sent (stub, $(printf '%s' "$prompt" | wc -c) chars)"
+        ;;
+    capture)
+        [[ $# -ge 1 ]] || die "usage: capture <worker> [lines]"
+        worker="$1"; lines="${2:-80}"
+        if [[ -f "$(pane_file "$worker")" ]]; then
+            tail -n "$lines" "$(pane_file "$worker")"
+        fi
+        ;;
+    kill)
+        [[ $# -ge 1 ]] || die "usage: kill <worker>"
+        set_state "$1" "dead"
+        echo "$1: killed (stub)"
+        ;;
+    heal)
+        for n in $(names); do set_state "$n" "claude"; done
+        echo "heal: done (stub)"
+        ;;
+    *)
+        die "unknown subcommand: $sub"
+        ;;
+esac

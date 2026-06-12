@@ -1,0 +1,16 @@
+[Unit]
+Description=Clermes MCP server
+After=network.target
+
+[Service]
+ExecStart=%h/.local/bin/clermes-mcp serve --transport http --host 127.0.0.1 --port 9675
+Restart=on-failure
+RestartSec=5
+# Either set inline:
+#   Environment=CLERMES_HOME=%h/.clermes
+#   Environment=CLERMES_MCP_TOKEN=replace-me
+# or load from a file (mode 0600):
+#   EnvironmentFile=%h/.clermes/mcp.env
+
+[Install]
+WantedBy=default.target
